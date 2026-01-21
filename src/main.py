@@ -1,0 +1,106 @@
+from pathlib import Path
+from file_input import FileInput
+from preprocessor import Preprocessor
+from extractor_ocr import OCRExtractor
+from extractor_llm import LLMExtractor
+from validator import Validator
+from exporter import Exporter
+
+class DocumentProcessor:
+    def __init__(self):
+        self.preprocessor = Preprocessor()
+        self.ocr_extractor = OCRExtractor()
+        self.llm_extractor = LLMExtractor()
+        self.validator = Validator()
+        self.exporter = Exporter()
+
+    def process_folder(self, folder_path):
+        """处理文件夹中的所有单据"""
+        print(f"开始处理文件夹: {folder_path}")
+
+        # 1. 文件输入
+        file_input = FileInput(folder_path)
+        files = file_input.scan_files()
+        print(f"扫描到 {len(files)} 个文件")
+
+        # 2. 提取文件夹名信息
+        folder_name = Path(folder_path).name
+        folder_info = self.preprocessor.extract_from_folder_name(folder_name)
+
+        results = []
+
+        # 3. 处理每个文件
+        for file_info in files:
+            if file_info['status'] != 'valid':
+                print(f"跳过无效文件: {file_info['name']}")
+                continue
+
+            print(f"处理文件: {file_info['name']}")
+            result = self._process_single_file(file_info, folder_info)
+            result['file_name'] = file_info['name']
+            results.append(result)
+
+        # 4. 导出结果
+        print("\n导出结果...")
+        excel_path = self.exporter.export_to_excel(results)
+        review_path = self.exporter.export_review_list(results)
+
+        # 5. 输出统计
+        self._print_summary(results, excel_path, review_path)
+
+        return results
+
+    def _process_single_file(self, file_info, folder_info):
+        """处理单个文件"""
+        try:
+            # 预处理：提取文本
+            text_content = self.preprocessor.extract_text(file_info['path'])
+
+            # 路径一：OCR提取
+            path1_result = self.ocr_extractor.extract(file_info['path'], text_content)
+
+            # 路径二：LLM提取
+            path2_result = self.llm_extractor.extract(text_content)
+
+            # 双路径验证
+            result = self.validator.validate(path1_result, path2_result, folder_info)
+
+            return result
+
+        except Exception as e:
+            return {"status": "提取失败", "error": str(e)}
+
+    def _print_summary(self, results, excel_path, review_path):
+        """打印处理摘要"""
+        total = len(results)
+        passed = sum(1 for r in results if r.get('status') == '验证通过')
+        review = sum(1 for r in results if r.get('status') == '需复核')
+        failed = sum(1 for r in results if r.get('status') == '提取失败')
+
+        print(f"\n{'='*50}")
+        print(f"处理完成！")
+        print(f"总计: {total} 份单据")
+        print(f"验证通过: {passed} 份")
+        print(f"需复核: {review} 份")
+        print(f"提取失败: {failed} 份")
+
+        if excel_path:
+            print(f"\n结果文件: {excel_path}")
+        if review_path:
+            print(f"复核清单: {review_path}")
+        print(f"{'='*50}")
+
+def main():
+    import sys
+
+    if len(sys.argv) < 2:
+        print("使用方法: python main.py <文件夹路径>")
+        print("示例: python main.py ../test/1049939--索密克")
+        sys.exit(1)
+
+    folder_path = sys.argv[1]
+    processor = DocumentProcessor()
+    processor.process_folder(folder_path)
+
+if __name__ == "__main__":
+    main()
