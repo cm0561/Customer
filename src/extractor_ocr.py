@@ -1,5 +1,6 @@
 import requests
 import base64
+import re
 from config import PADDLEOCR_API_URL, PADDLEOCR_API_KEY, PADDLEOCR_MODEL, load_field_variants
 
 class OCRExtractor:
@@ -39,16 +40,43 @@ class OCRExtractor:
         """解析OCR结果并匹配字段"""
         extracted = {}
 
-        # 使用text_content和字段变体字典匹配
+        # 获取OCR识别的文本
+        ocr_text = self._get_ocr_text(ocr_result)
+        full_text = f"{ocr_text}\n{text_content}" if text_content else ocr_text
+
+        # 提取各字段
         for field, variants in self.field_variants.items():
-            for variant in variants:
-                if variant in text_content:
-                    # 简化提取逻辑
-                    extracted[field] = {
-                        "value": "",
-                        "confidence": 0.8,
-                        "original_field": variant
-                    }
-                    break
+            value, confidence, original_field = self._extract_field_value(full_text, field, variants)
+            if value:
+                extracted[field] = {
+                    "value": value,
+                    "confidence": confidence,
+                    "original_field": original_field
+                }
 
         return extracted
+
+    def _get_ocr_text(self, ocr_result):
+        """从OCR结果中提取文本"""
+        try:
+            if "result" in ocr_result:
+                result = ocr_result["result"]
+                if isinstance(result, str):
+                    return result
+                if isinstance(result, dict) and "text" in result:
+                    return result["text"]
+            if "text" in ocr_result:
+                return ocr_result["text"]
+            return str(ocr_result)
+        except:
+            return ""
+
+    def _extract_field_value(self, text, field, variants):
+        """提取单个字段的值"""
+        for variant in variants:
+            pattern = rf'{re.escape(variant)}[：:\s]*([^\n,，;；]+)'
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                value = match.group(1).strip()
+                return value, 0.8, variant
+        return None, 0, None

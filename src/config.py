@@ -6,7 +6,7 @@ DOUBAO_API_URL = "https://ark.cn-beijing.volces.com/api/v3/responses"
 DOUBAO_API_KEY = "cc2edbb6-ceec-4702-aaf1-011ca035f3f4"
 DOUBAO_MODEL = "doubao-seed-1-8-251228"
 
-PADDLEOCR_API_URL = "https://ark.cn-beijing.volces.com/api/v3/responses"
+PADDLEOCR_API_URL = "https://qianfan.baidubce.com/v2/ocr/paddleocr"
 PADDLEOCR_API_KEY = "bce-v3/ALTAK-Tuwiorke04jRMSI7EPqoj/c35f3529ee16d254824b51cba89d955330d73167"
 PADDLEOCR_MODEL = "paddleocr-vl-0.9b"
 

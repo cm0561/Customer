@@ -27,6 +27,8 @@ class Preprocessor:
             return self._extract_excel(path)
         elif suffix == '.pdf':
             return self._extract_pdf(path)
+        elif suffix in ['.jpg', '.jpeg', '.png']:
+            return self._extract_image(path)
         else:
             return None
 
@@ -50,3 +52,7 @@ class Preprocessor:
         for page in reader.pages:
             text += page.extract_text()
         return text
+
+    def _extract_image(self, path):
+        """图片文件返回None，由OCR API直接处理"""
+        return None

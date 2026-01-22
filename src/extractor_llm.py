@@ -1,5 +1,6 @@
 import requests
 import json
+import re
 from config import DOUBAO_API_URL, DOUBAO_API_KEY, DOUBAO_MODEL, load_field_variants
 
 class LLMExtractor:
@@ -57,9 +58,40 @@ class LLMExtractor:
     def _parse_result(self, result):
         """解析API返回结果"""
         try:
-            # 从API响应中提取JSON
-            content = result.get("output", {}).get("text", "")
-            extracted = json.loads(content)
-            return extracted
+            content = ""
+            if "output" in result:
+                output = result["output"]
+                # 豆包API返回列表格式
+                if isinstance(output, list):
+                    for item in output:
+                        if item.get("type") == "message":
+                            contents = item.get("content", [])
+                            for c in contents:
+                                if c.get("type") == "output_text":
+                                    content = c.get("text", "")
+                                    break
+                elif isinstance(output, dict):
+                    content = output.get("text", "")
+                elif isinstance(output, str):
+                    content = output
+            return self._extract_json(content)
         except:
             return {}
+
+    def _extract_json(self, text):
+        """从文本中提取JSON"""
+        # 尝试直接解析
+        try:
+            return json.loads(text)
+        except:
+            pass
+
+        # 尝试提取JSON块
+        match = re.search(r'\{[^{}]*\}', text, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group())
+            except:
+                pass
+
+        return {}

@@ -1,4 +1,5 @@
 from config import WEIGHTS, CORE_FIELDS
+from utils import format_date
 
 class Validator:
     def __init__(self):
@@ -46,6 +47,10 @@ class Validator:
                 weight1 = self._get_weight(field, "path1")
                 weight2 = self._get_weight(field, "path2")
                 final_result[field] = val1 if weight1 > weight2 else val2
+
+        # 格式化日期字段
+        if final_result.get("Date"):
+            final_result["Date"] = format_date(final_result["Date"])
 
         return {"status": "验证通过", "data": final_result}
 

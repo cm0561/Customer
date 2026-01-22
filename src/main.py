@@ -56,11 +56,17 @@ class DocumentProcessor:
             # 预处理：提取文本
             text_content = self.preprocessor.extract_text(file_info['path'])
 
-            # 路径一：OCR提取
-            path1_result = self.ocr_extractor.extract(file_info['path'], text_content)
+            # 路径一：OCR提取（带重试）
+            path1_result = self._extract_with_retry(
+                self.ocr_extractor.extract,
+                file_info['path'], text_content
+            )
 
-            # 路径二：LLM提取
-            path2_result = self.llm_extractor.extract(text_content)
+            # 路径二：LLM提取（带重试）
+            path2_result = self._extract_with_retry(
+                self.llm_extractor.extract,
+                text_content
+            )
 
             # 双路径验证
             result = self.validator.validate(path1_result, path2_result, folder_info)
@@ -68,7 +74,25 @@ class DocumentProcessor:
             return result
 
         except Exception as e:
+            print(f"  错误: {str(e)}")
             return {"status": "提取失败", "error": str(e)}
+
+    def _extract_with_retry(self, func, *args, max_retries=2):
+        """带重试的提取方法"""
+        import time
+        for i in range(max_retries):
+            try:
+                result = func(*args)
+                if "error" not in result:
+                    return result
+                if i < max_retries - 1:
+                    time.sleep(1)
+            except Exception as e:
+                if i < max_retries - 1:
+                    time.sleep(1)
+                else:
+                    return {"error": str(e)}
+        return result
 
     def _print_summary(self, results, excel_path, review_path):
         """打印处理摘要"""
