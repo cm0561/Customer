@@ -1,0 +1,8 @@
+{
+  "CustomerID": ["Customer ID", "Client ID", "Buyer ID", "客户ID", "买方ID", "CustID", "CID", "Vendor No", "Vendor Code"],
+  "Customer": ["Client", "Buyer", "Consignee", "End User", "Account", "客户", "买方", "收货方", "终端用户", "账户", "Cust.", "Cust Name", "Customer Name", "Ship To", "Sold To"],
+  "PO": ["Ref No.", "Ref No", "Reference No.", "PO No.", "PO Number", "P.O.", "Order No.", "Order Number", "PO#", "P/O#", "Order#", "Purchase Order", "采购订单", "采购单号", "订单号", "定单号", "Schedule No"],
+  "PN": ["Part Number", "P/N", "Part No.", "Item Number", "Item No.", "Material No.", "Material Number", "零件号", "部件号", "物料号", "料号", "型号", "规格号", "PN#", "P/N#", "Item#", "Mat#", "产品型号", "Item", "Material", "Product Code"],
+  "Date": ["Date for Receive", "Receive Date", "Due Date", "Issue Date", "Order Date", "Delivery Date", "Ship Date", "Invoice Date", "Effective Date", "Date of Issue", "日期", "开具日期", "下单日期", "交货日期", "发货日期", "发票日期", "生效日期", "Dt.", "Date Issued"],
+  "Quantity": ["Qty", "Qty.", "Amount", "Count", "Number of Units", "Unit Qty", "数量", "件数", "个数", "台数", "套数", "批量", "Qty#", "Unit Count", "Batch Qty", "毛需求", "当月计划数", "合计", "PCS", "Units", "Total Qty"]
+}

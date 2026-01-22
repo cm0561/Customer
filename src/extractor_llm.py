@@ -79,19 +79,35 @@ class LLMExtractor:
             return {}
 
     def _extract_json(self, text):
-        """从文本中提取JSON"""
+        """从文本中提取JSON，统一返回列表格式"""
+        result = None
+
         # 尝试直接解析
         try:
-            return json.loads(text)
+            result = json.loads(text)
         except:
-            pass
+            # 尝试提取JSON数组
+            match = re.search(r'\[[\s\S]*\]', text)
+            if match:
+                try:
+                    result = json.loads(match.group())
+                except:
+                    pass
 
-        # 尝试提取JSON块
-        match = re.search(r'\{[^{}]*\}', text, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group())
-            except:
-                pass
+            # 尝试提取JSON对象
+            if result is None:
+                match = re.search(r'\{[^{}]*\}', text, re.DOTALL)
+                if match:
+                    try:
+                        result = json.loads(match.group())
+                    except:
+                        pass
 
-        return {}
+        # 统一返回列表格式
+        if result is None:
+            return []
+        if isinstance(result, list):
+            return result
+        if isinstance(result, dict):
+            return [result]
+        return []

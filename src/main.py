@@ -12,7 +12,9 @@ class DocumentProcessor:
         self.ocr_extractor = OCRExtractor()
         self.llm_extractor = LLMExtractor()
         self.validator = Validator()
-        self.exporter = Exporter()
+        # output文件夹在项目根目录
+        output_dir = Path(__file__).parent.parent / "output"
+        self.exporter = Exporter(output_dir)
 
     def process_folder(self, folder_path):
         """处理文件夹中的所有单据"""
@@ -36,9 +38,17 @@ class DocumentProcessor:
                 continue
 
             print(f"处理文件: {file_info['name']}")
-            result = self._process_single_file(file_info, folder_info)
-            result['file_name'] = file_info['name']
-            results.append(result)
+            file_results = self._process_single_file(file_info, folder_info)
+
+            # 处理多条记录
+            if isinstance(file_results, list):
+                for r in file_results:
+                    r['file_name'] = file_info['name']
+                    results.append(r)
+                print(f"  提取到 {len(file_results)} 条记录")
+            else:
+                file_results['file_name'] = file_info['name']
+                results.append(file_results)
 
         # 4. 导出结果
         print("\n导出结果...")
@@ -83,7 +93,11 @@ class DocumentProcessor:
         for i in range(max_retries):
             try:
                 result = func(*args)
-                if "error" not in result:
+                # 检查列表中是否有错误
+                if isinstance(result, list):
+                    if not any("error" in r for r in result if isinstance(r, dict)):
+                        return result
+                elif "error" not in result:
                     return result
                 if i < max_retries - 1:
                     time.sleep(1)
