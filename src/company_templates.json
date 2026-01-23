@@ -1,0 +1,16 @@
+{
+  "250710": {
+    "customer_name": "北京华克",
+    "field_variants": {
+      "PN": [
+        "零件号"
+      ]
+    },
+    "value_patterns": {
+      "PN": "^[A-Za-z]+\\d+$",
+      "Date": "^[A-Za-z]+$",
+      "Quantity": "^\\d+$"
+    },
+    "last_updated": "2026-01-22T22:22:52.923343"
+  }
+}

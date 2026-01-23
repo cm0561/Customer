@@ -145,3 +145,10 @@ class Validator:
             else:
                 data[field] = str(extracted_val) if extracted_val else ""
         return data
+
+    def process_template_result(self, template_result, folder_info):
+        """处理模板匹配的提取结果"""
+        data = self._apply_folder_info_simple(template_result, folder_info)
+        if data.get("Date"):
+            data["Date"] = format_date(data["Date"])
+        return {"status": "需复核", "data": data, "source": "template_match"}

@@ -5,6 +5,9 @@ from extractor_ocr import OCRExtractor
 from extractor_llm import LLMExtractor
 from validator import Validator
 from exporter import Exporter
+from template_store import TemplateStore
+from pattern_learner import PatternLearner
+from template_matcher import TemplateMatcher
 
 class DocumentProcessor:
     def __init__(self):
@@ -15,6 +18,10 @@ class DocumentProcessor:
         # output文件夹在项目根目录
         output_dir = Path(__file__).parent.parent / "output"
         self.exporter = Exporter(output_dir)
+        # 模板学习系统
+        self.template_store = TemplateStore()
+        self.pattern_learner = PatternLearner()
+        self.template_matcher = TemplateMatcher()
 
     def process_folder(self, folder_path):
         """处理文件夹中的所有单据"""
@@ -58,7 +65,11 @@ class DocumentProcessor:
         # 5. 输出统计
         self._print_summary(results, excel_path, review_path)
 
-        return results
+        return {
+            "results": results,
+            "excel_path": excel_path,
+            "review_path": review_path
+        }
 
     def _process_single_file(self, file_info, folder_info):
         """处理单个文件"""
@@ -80,6 +91,23 @@ class DocumentProcessor:
 
             # 双路径验证
             result = self.validator.validate(path1_result, path2_result, folder_info)
+
+            # 处理结果（可能是列表）
+            results = result if isinstance(result, list) else [result]
+            customer_id = folder_info.get("CustomerID") if folder_info else None
+
+            for r in results:
+                status = r.get("status")
+
+                # 提取成功时学习模板
+                if status == "验证通过" and customer_id:
+                    self._learn_template(customer_id, folder_info, r.get("data", {}), text_content)
+
+                # 提取失败时尝试模板匹配
+                elif status == "提取失败" and customer_id:
+                    template_result = self._try_template_match(customer_id, text_content, folder_info)
+                    if template_result:
+                        r.update(template_result)
 
             return result
 
@@ -107,6 +135,38 @@ class DocumentProcessor:
                 else:
                     return {"error": str(e)}
         return result
+
+    def _learn_template(self, customer_id, folder_info, extracted_data, raw_text):
+        """从成功提取的数据中学习模板"""
+        try:
+            customer_name = folder_info.get("Customer", "") if folder_info else ""
+            field_variants, value_patterns = self.pattern_learner.learn_from_extraction(
+                raw_text, extracted_data
+            )
+            if field_variants or value_patterns:
+                self.template_store.update_template(
+                    customer_id, customer_name, field_variants, value_patterns
+                )
+                print(f"  已更新客户 {customer_id} 的模板")
+        except Exception as e:
+            print(f"  模板学习失败: {e}")
+
+    def _try_template_match(self, customer_id, raw_text, folder_info):
+        """尝试使用模板匹配提取"""
+        template = self.template_store.get_template(customer_id)
+        if not template:
+            return None
+
+        try:
+            extracted = self.template_matcher.extract_with_template(template, raw_text)
+            if extracted:
+                result = self.validator.process_template_result(extracted, folder_info)
+                print(f"  使用模板匹配提取成功")
+                return result
+        except Exception as e:
+            print(f"  模板匹配失败: {e}")
+
+        return None
 
     def _print_summary(self, results, excel_path, review_path):
         """打印处理摘要"""
